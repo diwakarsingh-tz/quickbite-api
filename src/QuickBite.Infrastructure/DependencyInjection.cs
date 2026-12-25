@@ -3,6 +3,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using QuickBite.Application.Common;
+using QuickBite.Application.Customers;
+using QuickBite.Application.Orders;
+using QuickBite.Infrastructure.Customers;
+using QuickBite.Infrastructure.Orders;
 using QuickBite.Application.Dishes;
 using QuickBite.Application.Restaurants;
 using QuickBite.Infrastructure.Dishes;
@@ -30,6 +34,9 @@ public static class DependencyInjection
         services.AddScoped<IRestaurantReadService, RestaurantReadService>();
         services.AddScoped<IDishRepository, DishRepository>();
         services.AddScoped<IDishReadService, DishReadService>();
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IOrderReadService, OrderReadService>();
 
         return services;
     }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using QuickBite.Domain.Customers;
 using QuickBite.Domain.Dishes;
 using QuickBite.Domain.Restaurants;
 using QuickBite.Infrastructure.Persistence;
@@ -16,6 +17,11 @@ internal sealed class SampleDataSeeder(QuickBiteDbContext db, TimeProvider clock
         if (!await db.Set<Restaurant>().AnyAsync(cancellationToken))
         {
             SeedRestaurantsAndDishes();
+        }
+
+        if (!await db.Set<Customer>().AnyAsync(cancellationToken))
+        {
+            SeedCustomers();
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -58,6 +64,14 @@ internal sealed class SampleDataSeeder(QuickBiteDbContext db, TimeProvider clock
             ("Hummus Platter", "With pita and crudites", 260m, DishCategory.Starter, true),
             ("Quinoa Buddha Bowl", null, 340m, DishCategory.MainCourse, true),
             ("Fresh Lime Soda", null, 60m, DishCategory.Beverage, true));
+    }
+
+    private void SeedCustomers()
+    {
+        var now = clock.GetUtcNow();
+        db.Add(Customer.Register("Asha Rao", Email.Create("asha.rao@example.com"), "9876543210", now.AddDays(-12)));
+        db.Add(Customer.Register("Vikram Singh", Email.Create("vikram.singh@example.com"), "9123456780", now.AddDays(-8)));
+        db.Add(Customer.Register("Meera Iyer", Email.Create("meera.iyer@example.com"), "9988776655", now.AddDays(-3)));
     }
 
     private void AddRestaurant(
