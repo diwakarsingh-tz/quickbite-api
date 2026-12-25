@@ -3,7 +3,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using QuickBite.Application.Common;
+using QuickBite.Application.Dishes;
+using QuickBite.Application.Restaurants;
+using QuickBite.Infrastructure.Dishes;
 using QuickBite.Infrastructure.Persistence;
+using QuickBite.Infrastructure.Restaurants;
+using QuickBite.Infrastructure.Seeding;
 
 namespace QuickBite.Infrastructure;
 
@@ -19,6 +24,12 @@ public static class DependencyInjection
 
         services.AddOptions<DatabaseOptions>().BindConfiguration(DatabaseOptions.SectionName);
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<SampleDataSeeder>();
+
+        services.AddScoped<IRestaurantRepository, RestaurantRepository>();
+        services.AddScoped<IRestaurantReadService, RestaurantReadService>();
+        services.AddScoped<IDishRepository, DishRepository>();
+        services.AddScoped<IDishReadService, DishReadService>();
 
         return services;
     }
@@ -32,6 +43,11 @@ public static class DependencyInjection
         if (options.ApplyMigrationsOnStartup)
         {
             await scope.ServiceProvider.GetRequiredService<QuickBiteDbContext>().Database.MigrateAsync(cancellationToken);
+        }
+
+        if (options.SeedSampleData)
+        {
+            await scope.ServiceProvider.GetRequiredService<SampleDataSeeder>().SeedAsync(cancellationToken);
         }
     }
 }

@@ -41,6 +41,11 @@ public static class ValidationRules
         where TEnum : struct, Enum =>
         rule.OneOf(Enum.GetNames<TEnum>());
 
+    /// <summary>Length limit applied to the trimmed value, matching what the domain stores.</summary>
+    public static IRuleBuilderOptions<T, string?> MaxTrimmedLength<T>(this IRuleBuilder<T, string?> rule, int maxLength) =>
+        rule.Must(value => value is null || value.Trim().Length <= maxLength)
+            .WithMessage($"'{{PropertyName}}' must be at most {maxLength} characters.");
+
     public static TEnum? ParseEnumName<TEnum>(string? value)
         where TEnum : struct, Enum =>
         string.IsNullOrWhiteSpace(value) ? null : Enum.Parse<TEnum>(value.Trim(), ignoreCase: true);

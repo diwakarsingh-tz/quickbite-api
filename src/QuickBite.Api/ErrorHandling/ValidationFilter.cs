@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace QuickBite.Api.ErrorHandling;
 
@@ -16,6 +17,9 @@ internal sealed class ValidationFilter : IAsyncActionFilter
     {
         var services = context.HttpContext.RequestServices;
 
+        // Model-binding errors (malformed JSON, bad route values) were already answered with 400 by [ApiController].
+        var errors = new ModelStateDictionary();
+
         foreach (var argument in context.ActionArguments.Values)
         {
             if (argument is null ||
@@ -27,14 +31,14 @@ internal sealed class ValidationFilter : IAsyncActionFilter
             var result = await validator.ValidateAsync(new ValidationContext<object>(argument), context.HttpContext.RequestAborted);
             foreach (var error in result.Errors)
             {
-                context.ModelState.AddModelError(error.PropertyName, error.ErrorMessage);
+                errors.AddModelError(error.PropertyName, error.ErrorMessage);
             }
         }
 
-        if (!context.ModelState.IsValid)
+        if (!errors.IsValid)
         {
             var factory = services.GetRequiredService<ProblemDetailsFactory>();
-            var problem = factory.CreateValidationProblemDetails(context.HttpContext, context.ModelState, StatusCodes.Status400BadRequest);
+            var problem = factory.CreateValidationProblemDetails(context.HttpContext, errors, StatusCodes.Status400BadRequest);
             context.Result = new BadRequestObjectResult(problem);
             return;
         }

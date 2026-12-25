@@ -10,6 +10,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Validation errors name fields exactly as they appear in the JSON, e.g. "items[0].quantity".
 ValidatorOptions.Global.PropertyNameResolver = (_, member, _) =>
     member is null ? null : JsonNamingPolicy.CamelCase.ConvertName(member.Name);
+ValidatorOptions.Global.DisplayNameResolver = (_, member, _) =>
+    member is null ? null : JsonNamingPolicy.CamelCase.ConvertName(member.Name);
 
 builder.Services
     .AddControllers(options => options.Filters.Add<ValidationFilter>())
