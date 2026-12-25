@@ -90,6 +90,9 @@ public abstract class ApiTestBase(QuickBiteApiFactory factory)
             items = items.Select(i => new { dishId = i.DishId, quantity = i.Quantity }),
         });
 
+    protected Task<HttpResponseMessage> CancelAsync(Guid orderId, string reason = "Ordered by mistake") =>
+        PostAsync($"/api/orders/{orderId}/cancel", new { reason });
+
     /// <summary>An open restaurant, one dish and a customer, with an order placed for that dish.</summary>
     protected async Task<OrderDetailsResponse> PlaceSimpleOrderAsync(decimal price = 100m, int quantity = 1)
     {

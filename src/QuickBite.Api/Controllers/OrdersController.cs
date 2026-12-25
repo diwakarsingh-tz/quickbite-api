@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using QuickBite.Application.Orders;
 
 namespace QuickBite.Api.Controllers;
@@ -38,11 +39,17 @@ public sealed class OrdersController : ControllerBase
         Guid id, AdvanceOrderStatusRequest request, [FromServices] AdvanceOrderStatusHandler handler, CancellationToken cancellationToken) =>
         handler.HandleAsync(id, request, cancellationToken);
 
-    /// <summary>US-14 · Cancel an order (only while it is Placed).</summary>
+    /// <summary>US-14 · Cancel an order (only while it is Placed). US-16: the body must give a reason.</summary>
     [HttpPost("{id}/cancel")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public Task<OrderStatusResponse> Cancel(Guid id, [FromServices] CancelOrderHandler handler, CancellationToken cancellationToken) =>
-        handler.HandleAsync(id, cancellationToken);
+    public Task<OrderStatusResponse> Cancel(
+        Guid id,
+        // An empty body (e.g. a Sprint 1 client) must be a 400 "reason required", not a 415: the filter reports it.
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CancelOrderRequest request,
+        [FromServices] CancelOrderHandler handler,
+        CancellationToken cancellationToken) =>
+        handler.HandleAsync(id, request, cancellationToken);
 }

@@ -14,6 +14,7 @@ public sealed class Order : Entity
     public const int MaxDistinctDishes = 20;
     public const int MinQuantity = 1;
     public const int MaxQuantity = 10;
+    public const int CancellationReasonMaxLength = 250;
 
     /// <summary>The manager's path (US-13): each status has exactly one next status.</summary>
     private static readonly Dictionary<OrderStatus, OrderStatus> NextStatus = new()
@@ -54,6 +55,12 @@ public sealed class Order : Entity
     public decimal DeliveryFee { get; private set; }
 
     public decimal Total { get; private set; }
+
+    /// <summary>US-16. Null for orders that are not cancelled, and for orders cancelled before Sprint 2.</summary>
+    public string? CancellationReason { get; private set; }
+
+    /// <summary>US-16. Null for orders that are not cancelled, and for orders cancelled before Sprint 2.</summary>
+    public DateTimeOffset? CancelledAt { get; private set; }
 
     public IReadOnlyList<OrderLine> Lines => _lines.AsReadOnly();
 
@@ -129,9 +136,11 @@ public sealed class Order : Entity
         StatusChangedAt = now;
     }
 
-    /// <summary>US-14: only a Placed order can be cancelled.</summary>
-    public void Cancel(DateTimeOffset now)
+    /// <summary>US-14: only a Placed order can be cancelled. US-16: a reason is required and stored with the time.</summary>
+    public void Cancel(string reason, DateTimeOffset now)
     {
+        var trimmedReason = Guard.RequiredText(reason, nameof(reason), CancellationReasonMaxLength);
+
         if (Status != OrderStatus.Placed)
         {
             throw new ConflictException($"Order cannot be cancelled because it is {Status}; an order can only be cancelled while it is Placed.");
@@ -139,6 +148,8 @@ public sealed class Order : Entity
 
         Status = OrderStatus.Cancelled;
         StatusChangedAt = now;
+        CancellationReason = trimmedReason;
+        CancelledAt = now;
     }
 
     private static void GuardItems(IReadOnlyCollection<OrderItem> items)

@@ -26,6 +26,7 @@ public static class DependencyInjection
                        ?? throw new InvalidOperationException("Connection string 'QuickBite' is not configured."))
             .UseSnakeCaseNamingConvention());
 
+        services.AddSingleton<TimeProvider, MicrosecondPrecisionTimeProvider>();
         services.AddOptions<DatabaseOptions>().BindConfiguration(DatabaseOptions.SectionName);
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<SampleDataSeeder>();

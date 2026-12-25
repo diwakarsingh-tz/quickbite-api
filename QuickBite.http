@@ -444,11 +444,14 @@ Content-Type: application/json
 { "status": "Lost" }
 
 ###############################################################################
-# US-14 · Cancel an order
+# US-14 · Cancel an order    (+ US-16 · a reason is required, Sprint 2)
 ###############################################################################
 
 # 409 - too late: the restaurant has started preparing it (Figure 4 of the brief)
 POST {{baseUrl}}/api/orders/{{placeOrder.response.body.$.id}}/cancel
+Content-Type: application/json
+
+{ "reason": "Changed my mind" }
 
 ###
 # 200 - Preparing -> OutForDelivery
@@ -472,9 +475,37 @@ Content-Type: application/json
 { "status": "Preparing" }
 
 ###
-# 200 - the second order is still Placed, so it can be cancelled
+# 400 - US-16: cancelling requires a reason (a body without one is rejected) ...
 POST {{baseUrl}}/api/orders/{{placeOrderFreeDelivery.response.body.$.id}}/cancel
+Content-Type: application/json
+
+{ }
+
+###
+# 400 - US-16: ... and so is a request with no body at all (e.g. a Sprint 1 client)
+POST {{baseUrl}}/api/orders/{{placeOrderFreeDelivery.response.body.$.id}}/cancel
+
+###
+# 400 - US-16: the reason is at most 250 characters (this one is 251)
+POST {{baseUrl}}/api/orders/{{placeOrderFreeDelivery.response.body.$.id}}/cancel
+Content-Type: application/json
+
+{ "reason": "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR" }
+
+###
+# 200 - the second order is still Placed, so it can be cancelled, with a reason
+POST {{baseUrl}}/api/orders/{{placeOrderFreeDelivery.response.body.$.id}}/cancel
+Content-Type: application/json
+
+{ "reason": "Ordered from the wrong restaurant" }
+
+###
+# 200 - US-16: order details now show cancellationReason and cancelledAt
+GET {{baseUrl}}/api/orders/{{placeOrderFreeDelivery.response.body.$.id}}
 
 ###
 # 404 - unknown order
 POST {{baseUrl}}/api/orders/00000000-0000-0000-0000-000000000001/cancel
+Content-Type: application/json
+
+{ "reason": "Changed my mind" }

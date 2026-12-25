@@ -20,6 +20,16 @@ internal sealed class ValidationFilter : IAsyncActionFilter
         // Model-binding errors (malformed JSON, bad route values) were already answered with 400 by [ApiController].
         var errors = new ModelStateDictionary();
 
+        // A body parameter that allows an empty body (the US-16 cancel endpoint) still needs one: 400, not 415.
+        foreach (var parameter in context.ActionDescriptor.Parameters)
+        {
+            if (parameter.BindingInfo?.BindingSource == BindingSource.Body &&
+                (!context.ActionArguments.TryGetValue(parameter.Name, out var body) || body is null))
+            {
+                errors.AddModelError(parameter.Name, "A JSON request body is required.");
+            }
+        }
+
         foreach (var argument in context.ActionArguments.Values)
         {
             if (argument is null ||

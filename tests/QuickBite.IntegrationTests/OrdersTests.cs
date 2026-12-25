@@ -133,7 +133,7 @@ public sealed class OrdersTests(QuickBiteApiFactory factory) : ApiTestBase(facto
         await AssertStatusAsync(response, HttpStatusCode.OK);
         Assert.Equal(1, commands);
         var details = await ReadAsync<OrderDetailsResponse>(response);
-        Assert.Equal(order with { PlacedAt = details.PlacedAt, StatusChangedAt = details.StatusChangedAt }, details with { Lines = order.Lines });
+        Assert.Equal(order, details with { Lines = order.Lines }); // times included: the write returns exactly what is stored
         Assert.Equal(order.Lines, details.Lines);
     }
 
@@ -150,7 +150,7 @@ public sealed class OrdersTests(QuickBiteApiFactory factory) : ApiTestBase(facto
         var customer = await RegisterCustomerAsync();
         var first = await ReadAsync<OrderDetailsResponse>(await PlaceOrderAsync(customer.Id, restaurant.Id, (dal.Id, 1)));
         var second = await ReadAsync<OrderDetailsResponse>(await PlaceOrderAsync(customer.Id, restaurant.Id, (dal.Id, 2), (naan.Id, 3)));
-        await AssertStatusAsync(await Client.PostAsync($"/api/orders/{first.Id}/cancel", null), HttpStatusCode.OK);
+        await AssertStatusAsync(await CancelAsync(first.Id), HttpStatusCode.OK);
 
         var history = await ReadAsync<PagedResult<OrderSummaryResponse>>(await Client.GetAsync($"/api/customers/{customer.Id}/orders"));
         Assert.Equal([second.Id, first.Id], history.Items.Select(o => o.Id));
@@ -223,11 +223,11 @@ public sealed class OrdersTests(QuickBiteApiFactory factory) : ApiTestBase(facto
     {
         var order = await PlaceSimpleOrderAsync();
 
-        var response = await Client.PostAsync($"/api/orders/{order.Id}/cancel", null);
+        var response = await CancelAsync(order.Id);
 
         await AssertStatusAsync(response, HttpStatusCode.OK);
         Assert.Equal(OrderStatus.Cancelled, (await ReadAsync<OrderStatusResponse>(response)).Status);
-        await AssertStatusAsync(await Client.PostAsync($"/api/orders/{order.Id}/cancel", null), HttpStatusCode.Conflict);
+        await AssertStatusAsync(await CancelAsync(order.Id), HttpStatusCode.Conflict);
     }
 
     [Fact]
@@ -236,10 +236,51 @@ public sealed class OrdersTests(QuickBiteApiFactory factory) : ApiTestBase(facto
         var order = await PlaceSimpleOrderAsync();
         await AssertStatusAsync(await PatchAsync($"/api/orders/{order.Id}/status", new { status = "Preparing" }), HttpStatusCode.OK);
 
-        var response = await Client.PostAsync($"/api/orders/{order.Id}/cancel", null);
+        var response = await CancelAsync(order.Id);
 
         await AssertStatusAsync(response, HttpStatusCode.Conflict);
         Assert.Contains("only be cancelled while it is Placed", (await ReadJsonAsync(response)).GetProperty("detail").GetString(), StringComparison.Ordinal);
-        await AssertStatusAsync(await Client.PostAsync($"/api/orders/{Guid.NewGuid()}/cancel", null), HttpStatusCode.NotFound);
+        await AssertStatusAsync(await CancelAsync(Guid.NewGuid()), HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task US16_Cancelling_without_a_valid_reason_returns_400_and_changes_nothing()
+    {
+        var order = await PlaceSimpleOrderAsync();
+        var url = $"/api/orders/{order.Id}/cancel";
+
+        await AssertStatusAsync(await Client.PostAsync(url, null), HttpStatusCode.BadRequest);                          // no body
+        await AssertStatusAsync(await PostAsync(url, new { }), HttpStatusCode.BadRequest);                              // no reason
+        await AssertStatusAsync(await PostAsync(url, new { reason = "   " }), HttpStatusCode.BadRequest);               // blank
+        await AssertStatusAsync(await PostAsync(url, new { reason = new string('r', 251) }), HttpStatusCode.BadRequest); // too long
+
+        var unchanged = await ReadAsync<OrderDetailsResponse>(await Client.GetAsync($"/api/orders/{order.Id}"));
+        Assert.Equal(OrderStatus.Placed, unchanged.Status);
+    }
+
+    [Fact]
+    public async Task US16_Order_details_show_the_reason_and_time_of_cancellation()
+    {
+        var order = await PlaceSimpleOrderAsync();
+        var reason = new string('r', 250);
+
+        var cancelled = await ReadAsync<OrderStatusResponse>(await CancelAsync(order.Id, reason));
+        var details = await ReadAsync<OrderDetailsResponse>(await Client.GetAsync($"/api/orders/{order.Id}"));
+
+        Assert.Equal(OrderStatus.Cancelled, details.Status);
+        Assert.Equal(reason, details.CancellationReason);
+        Assert.Equal(cancelled.StatusChangedAt, details.CancelledAt);
+    }
+
+    [Fact]
+    public async Task US16_Orders_that_are_not_cancelled_show_no_reason_or_time()
+    {
+        var order = await PlaceSimpleOrderAsync();
+        await AssertStatusAsync(await PatchAsync($"/api/orders/{order.Id}/status", new { status = "Preparing" }), HttpStatusCode.OK);
+
+        var details = await ReadAsync<OrderDetailsResponse>(await Client.GetAsync($"/api/orders/{order.Id}"));
+
+        Assert.Null(details.CancellationReason);
+        Assert.Null(details.CancelledAt);
     }
 }

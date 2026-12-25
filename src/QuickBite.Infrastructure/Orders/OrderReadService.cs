@@ -29,7 +29,9 @@ internal sealed class OrderReadService(QuickBiteDbContext db) : IOrderReadServic
                  .ToList(),
              o.Subtotal,
              o.DeliveryFee,
-             o.Total))
+             o.Total,
+             o.CancellationReason,
+             o.CancelledAt))
         .FirstOrDefaultAsync(cancellationToken);
 
     public Task<PagedResult<OrderSummaryResponse>> ListForCustomerAsync(OrderHistoryCriteria criteria, CancellationToken cancellationToken)

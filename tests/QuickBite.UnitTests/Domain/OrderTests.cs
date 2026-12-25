@@ -141,7 +141,7 @@ public sealed class OrderTests
     public void US13_Final_orders_can_no_longer_change(OrderStatus target)
     {
         var cancelled = TestData.PlacedOrder();
-        cancelled.Cancel(TestData.Now);
+        cancelled.Cancel("Ordered by mistake", TestData.Now);
 
         var ex = Assert.Throws<ConflictException>(() => cancelled.AdvanceTo(target, TestData.Now));
         Assert.Contains("can no longer change", ex.Message, StringComparison.Ordinal);
@@ -153,9 +153,10 @@ public sealed class OrderTests
         var order = TestData.PlacedOrder();
         var later = TestData.Now.AddMinutes(1);
 
-        order.Cancel(later);
+        order.Cancel("  Ordered by mistake ", later);
 
         Assert.Equal((OrderStatus.Cancelled, later), (order.Status, order.StatusChangedAt));
+        Assert.Equal(("Ordered by mistake", later), (order.CancellationReason, order.CancelledAt)); // US-16 AC2
     }
 
     [Fact]
@@ -164,7 +165,23 @@ public sealed class OrderTests
         var order = TestData.PlacedOrder();
         order.AdvanceTo(OrderStatus.Preparing, TestData.Now);
 
-        var ex = Assert.Throws<ConflictException>(() => order.Cancel(TestData.Now));
+        var ex = Assert.Throws<ConflictException>(() => order.Cancel("Too slow", TestData.Now));
         Assert.Contains("only be cancelled while it is Placed", ex.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void US16_Orders_that_are_not_cancelled_have_no_reason_or_time()
+    {
+        var order = TestData.PlacedOrder();
+        order.AdvanceTo(OrderStatus.Preparing, TestData.Now);
+
+        Assert.Null(order.CancellationReason);
+        Assert.Null(order.CancelledAt);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void US16_Cancellation_requires_a_reason(string reason) =>
+        Assert.Throws<ArgumentException>(() => TestData.PlacedOrder().Cancel(reason, TestData.Now));
 }

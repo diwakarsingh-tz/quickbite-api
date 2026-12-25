@@ -19,6 +19,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.Subtotal).HasPrecision(12, Money.Scale);
         builder.Property(o => o.DeliveryFee).HasPrecision(10, Money.Scale);
         builder.Property(o => o.Total).HasPrecision(12, Money.Scale);
+        builder.Property(o => o.CancellationReason).HasMaxLength(Order.CancellationReasonMaxLength); // nullable: US-16 AC4
         builder.Ignore(o => o.IsFinal);
 
         // History is permanent: neither a customer nor a restaurant with orders can be deleted.

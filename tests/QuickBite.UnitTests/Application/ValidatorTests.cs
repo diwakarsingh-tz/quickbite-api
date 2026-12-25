@@ -118,4 +118,15 @@ public sealed class ValidatorTests
         // Cancelled is well formed; the domain refuses it with 409 based on the order's status.
         Assert.True(validator.Validate(new AdvanceOrderStatusRequest(QuickBite.Domain.Orders.OrderStatus.Cancelled)).IsValid);
     }
+
+    [Fact]
+    public void US16_Cancellation_reason_is_required_and_at_most_250_characters()
+    {
+        var validator = new CancelOrderValidator();
+
+        Assert.True(validator.Validate(new CancelOrderRequest(new string('r', 250))).IsValid);
+        Assert.False(validator.Validate(new CancelOrderRequest(new string('r', 251))).IsValid);
+        Assert.False(validator.Validate(new CancelOrderRequest("   ")).IsValid);
+        Assert.False(validator.Validate(new CancelOrderRequest(null)).IsValid);
+    }
 }

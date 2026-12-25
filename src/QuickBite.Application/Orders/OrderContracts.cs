@@ -11,7 +11,7 @@ public sealed record OrderRestaurantResponse(Guid Id, string Name);
 
 public sealed record OrderCustomerResponse(Guid Id, string FullName);
 
-/// <summary>US-11 AC1: everything about one order.</summary>
+/// <summary>US-11 AC1: everything about one order. US-16 AC3: cancellation reason and time (null unless cancelled since Sprint 2).</summary>
 public sealed record OrderDetailsResponse(
     Guid Id,
     OrderStatus Status,
@@ -22,7 +22,9 @@ public sealed record OrderDetailsResponse(
     IReadOnlyList<OrderLineResponse> Lines,
     decimal Subtotal,
     decimal DeliveryFee,
-    decimal Total)
+    decimal Total,
+    string? CancellationReason,
+    DateTimeOffset? CancelledAt)
 {
     public static OrderDetailsResponse From(Order order, Restaurant restaurant, Customer customer) =>
         new(order.Id,
@@ -37,7 +39,9 @@ public sealed record OrderDetailsResponse(
                 .ToList(),
             order.Subtotal,
             order.DeliveryFee,
-            order.Total);
+            order.Total,
+            order.CancellationReason,
+            order.CancelledAt);
 }
 
 /// <summary>US-12 AC3: one history entry - no line list. DishCount = different dishes, ItemCount = total portions.</summary>
