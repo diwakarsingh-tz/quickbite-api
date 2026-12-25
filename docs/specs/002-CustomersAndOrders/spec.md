@@ -11,6 +11,7 @@ the restaurant and dish rules in [001-RestaurantsAndMenus](../001-RestaurantsAnd
 
 | Version | Date | Status | Summary | Plan |
 |---------|------|--------|---------|------|
+| v2 | 2026-12-25 | planned | **US-16 Reason for cancellation** (Sprint 2, change after release). Cancelling now **requires** a reason (≤ 250 characters). The reason and cancellation time are stored and shown in order details. Orders cancelled before the change stay valid with neither. FR-40 to FR-44, DR-5. This intentionally changes the US-14 request (v1 had no body), because the story requires it. | [2026-12-25T2300--02-cancellation-reason](../../plans/002-CustomersAndOrders/2026-12-25T2300--02-cancellation-reason.md) |
 | v1 | 2026-12-25 | shipped | Initial spec: customer sign-up, place / view / list orders, move an order forward, cancel an order (US-09 to US-14) | [2026-12-25T2000--01-customers-and-orders](../../plans/002-CustomersAndOrders/2026-12-25T2000--01-customers-and-orders.md) |
 
 ## Business Scope
@@ -154,6 +155,18 @@ Request: `POST /api/orders/{id}/cancel` (no body in v1).
 | FR-38 | Unknown order → **404**. | US-14 AC3 |
 | FR-39 | Cancelling writes the same *order status changed* log event as FR-34. | NFR logging |
 
+### US-16 · Reason for cancellation (v2)
+
+Request: `POST /api/orders/{id}/cancel` with `{ "reason": "Ordered by mistake" }`.
+
+| ID | Requirement | Brief |
+|----|-------------|-------|
+| FR-40 | `reason` is **required** (trimmed; blank counts as missing) and at most **250** characters. A missing body, missing reason or over-long reason → **400**. Request validation runs first, so this 400 comes before any 404 or 409. | US-16 AC1 |
+| FR-41 | A successful cancellation stores the reason and the cancellation time (`cancelledAt`, UTC, the same instant as `statusChangedAt`). | US-16 AC2 |
+| FR-42 | Order details (US-11) include `cancellationReason` and `cancelledAt`. Both are `null` unless the order was cancelled after this change. | US-16 AC3 |
+| FR-43 | Orders cancelled **before** this change remain valid `Cancelled` orders with `null` reason and time. Nothing is back-filled or invented for them. | US-16 AC4 |
+| FR-44 | All US-14 rules are unchanged: only a `Placed` order can be cancelled (409 otherwise), and an unknown order → 404. | US-14 |
+
 ## Error Response Shape
 
 Every error is an RFC 9457 `ProblemDetails` with `status`, `title` and `detail`. A 400 also carries
@@ -166,6 +179,7 @@ Every error is an RFC 9457 `ProblemDetails` with `status`, `title` and `detail`.
 | DR-1 | `customers`: `id` uuid PK, `full_name` text, `email` varchar(254) **unique**, stored lower-case, `phone_number` varchar(10), `joined_at` timestamptz. |
 | DR-2 | `orders`: `id` uuid PK, `customer_id` FK → customers **ON DELETE RESTRICT**, `restaurant_id` FK → restaurants **ON DELETE RESTRICT**, `status` varchar(20) (enum name), `placed_at` and `status_changed_at` timestamptz, `subtotal` numeric(12,2), `delivery_fee` numeric(10,2), `total` numeric(12,2), and the `xmin` concurrency token. Index on (`customer_id`, `placed_at` desc). |
 | DR-3 | `order_lines`: `id` uuid PK, `order_id` FK → orders, `dish_id` FK → dishes **ON DELETE RESTRICT**, `dish_name` varchar(100), `unit_price` numeric(7,2), `quantity` int, `line_total` numeric(10,2). **Unique (`order_id`, `dish_id`)** backs FR-7 in the database. |
+| DR-5 | (v2) Migration `AddOrderCancellationDetails` adds `orders.cancellation_reason varchar(250) NULL` and `orders.cancelled_at timestamptz NULL`. Nullable, because orders cancelled before the change have neither (FR-43). |
 | DR-4 | Order amounts are stored as calculated at placement and never recalculated on read. |
 
 ## Acceptance Traceability
