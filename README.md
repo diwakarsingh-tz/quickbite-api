@@ -25,7 +25,7 @@ dotnet run --project src/QuickBite.Api    # http://localhost:5080
 ```
 
 On startup the API **applies its EF Core migrations** and **seeds sample data**: 6 restaurants in 4 cities
-(one of them closed), 20 dishes (one off sale) and 3 customers. Nothing else to set up.
+(one of them closed), 20 dishes (one off sale, 13 vegetarian) and 3 customers. Nothing else to set up.
 
 - Try every story: open [`QuickBite.http`](QuickBite.http) in Visual Studio, VS Code (REST Client) or Rider
   and run the requests top to bottom. Each request is labelled with its story and expected status. The
@@ -45,7 +45,22 @@ dotnet test
 | Project | What it covers | Needs |
 |---|---|---|
 | `QuickBite.UnitTests` | Domain rules (pricing examples, snapshot immutability, every allowed and refused status change), every validation boundary, the place-order handler with in-memory fakes | nothing |
-| `QuickBite.IntegrationTests` | The real API (`WebApplicationFactory`) against a real PostgreSQL started by **Testcontainers**: every story's success path and each 400 / 404 / 409 / 422 case | Docker running |
+| `QuickBite.IntegrationTests` | The real API (`WebApplicationFactory`) against a real PostgreSQL started by **Testcontainers**: every story's success path and each 400 / 404 / 409 / 422 case, plus a **migration upgrade test** (a Sprint 1 database with live data upgraded to Sprint 2 in place) | Docker running |
+
+## Sprint 2: changes after release
+
+Sprint 1 is tagged [`sprint-1`](../../tree/sprint-1). Sprint 2 treats it as live in production, so the
+database is **upgraded by new migrations, never recreated**. Sprint 1 migrations were not edited.
+
+| Story | API change | Migration (in place) |
+|---|---|---|
+| **US-15** Vegetarian dishes | Optional `isVegetarian` on add/edit dish (omitted on add means `false`; omitted on edit **keeps** the current value, so Sprint 1 clients never clear it). `isVegetarian` on every dish response. Menu filter `vegetarianOnly=true`. | `AddDishIsVegetarian`: `is_vegetarian boolean NOT NULL DEFAULT false`. Existing dishes become not vegetarian, with no data lost. |
+| **US-16** Reason for cancellation | `POST /api/orders/{id}/cancel` now **requires** `{ "reason": "..." }` (at most 250 characters). A missing body, missing reason or over-long reason is 400. Order details add `cancellationReason` and `cancelledAt`. This is a deliberate contract change that the story requires. | `AddOrderCancellationDetails`: nullable `cancellation_reason varchar(250)` and `cancelled_at timestamptz`. Orders cancelled before the change stay valid with neither. |
+
+How this was verified:
+- `MigrationUpgradeTests` migrates an empty database to the last Sprint 1 migration, inserts Sprint 1 rows
+  (including a cancelled order), applies the Sprint 2 migrations and asserts every value survived.
+- A local database running the `sprint-1` build was upgraded by simply starting the Sprint 2 API.
 
 ## Design
 

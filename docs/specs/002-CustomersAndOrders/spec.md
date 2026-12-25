@@ -11,7 +11,7 @@ the restaurant and dish rules in [001-RestaurantsAndMenus](../001-RestaurantsAnd
 
 | Version | Date | Status | Summary | Plan |
 |---------|------|--------|---------|------|
-| v2 | 2026-12-25 | planned | **US-16 Reason for cancellation** (Sprint 2, change after release). Cancelling now **requires** a reason (≤ 250 characters). The reason and cancellation time are stored and shown in order details. Orders cancelled before the change stay valid with neither. FR-40 to FR-44, DR-5. This intentionally changes the US-14 request (v1 had no body), because the story requires it. | [2026-12-25T2300--02-cancellation-reason](../../plans/002-CustomersAndOrders/2026-12-25T2300--02-cancellation-reason.md) |
+| v2 | 2026-12-25 | shipped | **US-16 Reason for cancellation** (Sprint 2, change after release). Cancelling now **requires** a reason (≤ 250 characters). The reason and cancellation time are stored and shown in order details. Orders cancelled before the change stay valid with neither. FR-40 to FR-44, DR-5. This intentionally changes the US-14 request (v1 had no body), because the story requires it. | [2026-12-25T2300--02-cancellation-reason](../../plans/002-CustomersAndOrders/2026-12-25T2300--02-cancellation-reason.md) |
 | v1 | 2026-12-25 | shipped | Initial spec: customer sign-up, place / view / list orders, move an order forward, cancel an order (US-09 to US-14) | [2026-12-25T2000--01-customers-and-orders](../../plans/002-CustomersAndOrders/2026-12-25T2000--01-customers-and-orders.md) |
 
 ## Business Scope

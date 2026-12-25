@@ -12,7 +12,7 @@ restaurant's open/closed state and on each dish's availability, name and price d
 
 | Version | Date | Status | Summary | Plan |
 |---------|------|--------|---------|------|
-| v2 | 2026-12-25 | planned | **US-15 Vegetarian dishes** (Sprint 2, change after release). Managers can mark a dish vegetarian when adding or editing it. The menu shows `isVegetarian` and can be filtered with `vegetarianOnly=true`. Existing dishes are upgraded in place to *not vegetarian*, with no data lost. FR-28 to FR-32, DR-5. | [2026-12-25T2300--02-vegetarian-dishes](../../plans/001-RestaurantsAndMenus/2026-12-25T2300--02-vegetarian-dishes.md) |
+| v2 | 2026-12-25 | shipped | **US-15 Vegetarian dishes** (Sprint 2, change after release). Managers can mark a dish vegetarian when adding or editing it. The menu shows `isVegetarian` and can be filtered with `vegetarianOnly=true`. Existing dishes are upgraded in place to *not vegetarian*, with no data lost. FR-28 to FR-32, DR-5. | [2026-12-25T2300--02-vegetarian-dishes](../../plans/001-RestaurantsAndMenus/2026-12-25T2300--02-vegetarian-dishes.md) |
 | v1 | 2026-12-25 | shipped | Initial spec: onboard, browse, view, open/close restaurants; add, edit, take off sale and browse dishes (US-01 to US-08) | [2026-12-25T2000--01-foundation-and-catalog](../../plans/001-RestaurantsAndMenus/2026-12-25T2000--01-foundation-and-catalog.md) |
 
 ## Business Scope
