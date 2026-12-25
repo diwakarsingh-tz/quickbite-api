@@ -148,4 +148,44 @@ public sealed class DishesTests(QuickBiteApiFactory factory) : ApiTestBase(facto
     [Fact]
     public async Task US08_Menu_of_unknown_restaurant_returns_404() =>
         await AssertStatusAsync(await Client.GetAsync($"/api/restaurants/{Guid.NewGuid()}/dishes"), HttpStatusCode.NotFound);
+
+    [Fact]
+    public async Task US15_Dish_can_be_added_as_vegetarian_and_the_menu_shows_and_filters_it()
+    {
+        var restaurant = await CreateRestaurantAsync();
+        var url = $"/api/restaurants/{restaurant.Id}/dishes";
+        var paneer = await ReadAsync<DishResponse>(await PostAsync(url, new { name = "Paneer Tikka", price = 240, category = "Starter", isVegetarian = true }));
+        var chicken = await ReadAsync<DishResponse>(await PostAsync(url, new { name = "Chicken Tikka", price = 280, category = "Starter" }));
+
+        Assert.True(paneer.IsVegetarian);
+        Assert.False(chicken.IsVegetarian); // omitted on add means not vegetarian
+
+        var vegetarian = await ReadAsync<PagedResult<DishSummary>>(await Client.GetAsync($"{url}?vegetarianOnly=true"));
+        Assert.Equal(["Paneer Tikka"], vegetarian.Items.Select(d => d.Name));
+        Assert.True(vegetarian.Items[0].IsVegetarian);
+
+        var menu = await ReadAsync<PagedResult<DishSummary>>(await Client.GetAsync(url));
+        Assert.Equal([false, true], menu.Items.Select(d => d.IsVegetarian)); // Chicken, Paneer (by name)
+    }
+
+    [Fact]
+    public async Task US15_Editing_without_the_flag_keeps_it_and_editing_with_it_changes_it()
+    {
+        var restaurant = await CreateRestaurantAsync();
+        var url = $"/api/restaurants/{restaurant.Id}/dishes";
+        var dish = await ReadAsync<DishResponse>(await PostAsync(url, new { name = "Dal", price = 120, category = "MainCourse", isVegetarian = true }));
+
+        var keptByOldClient = await ReadAsync<DishResponse>(await PutAsync($"{url}/{dish.Id}", new { name = "Dal Tadka", price = 130, category = "MainCourse" }));
+        Assert.True(keptByOldClient.IsVegetarian);
+
+        var changed = await ReadAsync<DishResponse>(await PutAsync($"{url}/{dish.Id}", new { name = "Dal Gosht", price = 260, category = "MainCourse", isVegetarian = false }));
+        Assert.False(changed.IsVegetarian);
+    }
+
+    [Fact]
+    public async Task US15_Non_boolean_vegetarian_filter_returns_400()
+    {
+        var restaurant = await CreateRestaurantAsync();
+        await AssertStatusAsync(await Client.GetAsync($"/api/restaurants/{restaurant.Id}/dishes?vegetarianOnly=maybe"), HttpStatusCode.BadRequest);
+    }
 }

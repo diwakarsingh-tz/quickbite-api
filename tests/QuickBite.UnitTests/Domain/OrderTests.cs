@@ -47,7 +47,7 @@ public sealed class OrderTests
         var dish = TestData.Dish(restaurant, 150m, "Biryani");
         var order = Order.Place(TestData.Customer(), restaurant, [new OrderItem(dish.Id, 1)], [dish], TestData.DefaultFee, TestData.Now);
 
-        dish.Edit("Royal Biryani", null, 999m, dish.Category);
+        dish.Edit("Royal Biryani", null, 999m, dish.Category, isVegetarian: true);
 
         Assert.Equal(("Biryani", 150m), (order.Lines[0].DishName, order.Lines[0].UnitPrice));
         Assert.Equal(190m, order.Total);

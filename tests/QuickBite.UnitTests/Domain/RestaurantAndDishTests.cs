@@ -34,7 +34,7 @@ public sealed class RestaurantAndDishTests
     [Fact]
     public void US05_New_dish_is_available_and_blank_description_is_null()
     {
-        var dish = Dish.Create(Guid.NewGuid(), "Dal", "   ", 120m, DishCategory.MainCourse);
+        var dish = Dish.Create(Guid.NewGuid(), "Dal", "   ", 120m, DishCategory.MainCourse, isVegetarian: false);
 
         Assert.True(dish.IsAvailable);
         Assert.Null(dish.Description);
@@ -47,7 +47,7 @@ public sealed class RestaurantAndDishTests
     [InlineData("99.999")]
     public void US05_Dish_guard_rejects_invalid_price(string price) =>
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            Dish.Create(Guid.NewGuid(), "Dal", null, decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture), DishCategory.MainCourse));
+            Dish.Create(Guid.NewGuid(), "Dal", null, decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture), DishCategory.MainCourse, isVegetarian: false));
 
     [Theory]
     [InlineData("0.01")]
@@ -59,12 +59,22 @@ public sealed class RestaurantAndDishTests
     [Fact]
     public void US07_Dish_can_be_taken_off_sale_and_back()
     {
-        var dish = Dish.Create(Guid.NewGuid(), "Dal", null, 120m, DishCategory.MainCourse);
+        var dish = Dish.Create(Guid.NewGuid(), "Dal", null, 120m, DishCategory.MainCourse, isVegetarian: false);
 
         dish.MarkUnavailable();
         Assert.False(dish.IsAvailable);
 
         dish.MarkAvailable();
         Assert.True(dish.IsAvailable);
+    }
+
+    [Fact]
+    public void US15_Dish_can_be_marked_vegetarian_when_added_or_edited()
+    {
+        var dish = Dish.Create(Guid.NewGuid(), "Paneer Tikka", null, 240m, DishCategory.Starter, isVegetarian: true);
+        Assert.True(dish.IsVegetarian);
+
+        dish.Edit("Chicken Tikka", null, 260m, DishCategory.Starter, isVegetarian: false);
+        Assert.False(dish.IsVegetarian);
     }
 }

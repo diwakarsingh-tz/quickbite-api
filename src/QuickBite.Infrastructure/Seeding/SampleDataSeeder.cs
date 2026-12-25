@@ -12,6 +12,12 @@ namespace QuickBite.Infrastructure.Seeding;
 /// </summary>
 internal sealed class SampleDataSeeder(QuickBiteDbContext db, TimeProvider clock)
 {
+    private static readonly HashSet<string> VegetarianDishes =
+    [
+        "Paneer Tikka", "Gulab Jamun", "Masala Chai", "Medu Vada", "Masala Dosa", "Filter Coffee", "Sol Kadhi",
+        "Dal Makhani", "Kulfi Falooda", "Cold Coffee", "Hummus Platter", "Quinoa Buddha Bowl", "Fresh Lime Soda",
+    ];
+
     public async Task SeedAsync(CancellationToken cancellationToken)
     {
         if (!await db.Set<Restaurant>().AnyAsync(cancellationToken))
@@ -91,7 +97,7 @@ internal sealed class SampleDataSeeder(QuickBiteDbContext db, TimeProvider clock
 
         foreach (var spec in dishes)
         {
-            var dish = Dish.Create(restaurant.Id, spec.Name, spec.Description, spec.Price, spec.Category);
+            var dish = Dish.Create(restaurant.Id, spec.Name, spec.Description, spec.Price, spec.Category, VegetarianDishes.Contains(spec.Name));
             if (!spec.Available)
             {
                 dish.MarkUnavailable();

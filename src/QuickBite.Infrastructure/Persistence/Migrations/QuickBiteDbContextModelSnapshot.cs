@@ -80,6 +80,12 @@ namespace QuickBite.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_available");
 
+                    b.Property<bool>("IsVegetarian")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_vegetarian");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)

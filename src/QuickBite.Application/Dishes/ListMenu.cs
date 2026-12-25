@@ -15,6 +15,9 @@ public sealed class ListMenuQuery : PagedQuery
     /// <summary>true shows only available dishes; omitted or false shows the whole menu.</summary>
     public bool? AvailableOnly { get; init; }
 
+    /// <summary>US-15: true shows only vegetarian dishes.</summary>
+    public bool? VegetarianOnly { get; init; }
+
     public string? SortBy { get; init; }
 
     public string? SortDirection { get; init; }
@@ -43,6 +46,7 @@ public sealed class ListMenuHandler(IRestaurantRepository restaurants, IDishRead
             ValidationRules.ParseEnumName<DishCategory>(query.Category),
             query.MaxPrice,
             query.AvailableOnly ?? false,
+            query.VegetarianOnly ?? false,
             string.Equals(query.SortBy?.Trim(), "price", StringComparison.OrdinalIgnoreCase) ? MenuSortField.Price : MenuSortField.Name,
             ValidationRules.ParseDirection(query.SortDirection),
             query.Page,

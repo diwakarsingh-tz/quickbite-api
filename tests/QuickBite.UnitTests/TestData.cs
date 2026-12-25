@@ -19,7 +19,7 @@ internal static class TestData
     }
 
     public static Dish Dish(Restaurant restaurant, decimal price, string name = "Biryani") =>
-        QuickBite.Domain.Dishes.Dish.Create(restaurant.Id, name, null, price, DishCategory.MainCourse);
+        QuickBite.Domain.Dishes.Dish.Create(restaurant.Id, name, null, price, DishCategory.MainCourse, isVegetarian: false);
 
     public static Customer Customer() =>
         QuickBite.Domain.Customers.Customer.Register("Asha Rao", Email.Create("asha@example.com"), "9876543210", Now);

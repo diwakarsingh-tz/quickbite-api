@@ -6,14 +6,14 @@ using QuickBite.Domain.Dishes;
 namespace QuickBite.Application.Dishes;
 
 public sealed record DishResponse(
-    Guid Id, Guid RestaurantId, string Name, string? Description, decimal Price, DishCategory Category, bool IsAvailable)
+    Guid Id, Guid RestaurantId, string Name, string? Description, decimal Price, DishCategory Category, bool IsAvailable, bool IsVegetarian)
 {
     public static DishResponse From(Dish dish) =>
-        new(dish.Id, dish.RestaurantId, dish.Name, dish.Description, dish.Price, dish.Category, dish.IsAvailable);
+        new(dish.Id, dish.RestaurantId, dish.Name, dish.Description, dish.Price, dish.Category, dish.IsAvailable, dish.IsVegetarian);
 }
 
 public sealed record DishSummary(
-    Guid Id, string Name, string? Description, decimal Price, DishCategory Category, bool IsAvailable);
+    Guid Id, string Name, string? Description, decimal Price, DishCategory Category, bool IsAvailable, bool IsVegetarian);
 
 public enum MenuSortField
 {
@@ -26,6 +26,7 @@ public sealed record MenuCriteria(
     DishCategory? Category,
     decimal? MaxPrice,
     bool AvailableOnly,
+    bool VegetarianOnly,
     MenuSortField SortBy,
     SortDirection Direction,
     int Page,

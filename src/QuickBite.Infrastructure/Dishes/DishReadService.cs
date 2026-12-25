@@ -12,7 +12,7 @@ internal sealed class DishReadService(QuickBiteDbContext db) : IDishReadService
         db.Set<Dish>()
             .AsNoTracking()
             .Where(d => d.Id == dishId && d.RestaurantId == restaurantId)
-            .Select(d => new DishResponse(d.Id, d.RestaurantId, d.Name, d.Description, d.Price, d.Category, d.IsAvailable))
+            .Select(d => new DishResponse(d.Id, d.RestaurantId, d.Name, d.Description, d.Price, d.Category, d.IsAvailable, d.IsVegetarian))
             .FirstOrDefaultAsync(cancellationToken);
 
     public Task<PagedResult<DishSummary>> ListMenuAsync(MenuCriteria criteria, CancellationToken cancellationToken)
@@ -34,6 +34,11 @@ internal sealed class DishReadService(QuickBiteDbContext db) : IDishReadService
             query = query.Where(d => d.IsAvailable);
         }
 
+        if (criteria.VegetarianOnly)
+        {
+            query = query.Where(d => d.IsVegetarian);
+        }
+
         query = (criteria.SortBy, criteria.Direction) switch
         {
             (MenuSortField.Price, SortDirection.Asc) => query.OrderBy(d => d.Price).ThenBy(d => d.Id),
@@ -43,7 +48,7 @@ internal sealed class DishReadService(QuickBiteDbContext db) : IDishReadService
         };
 
         return query
-            .Select(d => new DishSummary(d.Id, d.Name, d.Description, d.Price, d.Category, d.IsAvailable))
+            .Select(d => new DishSummary(d.Id, d.Name, d.Description, d.Price, d.Category, d.IsAvailable, d.IsVegetarian))
             .ToPagedResultAsync(criteria.Page, criteria.PageSize, cancellationToken);
     }
 }

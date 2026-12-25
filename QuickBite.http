@@ -118,6 +118,14 @@ Content-Type: application/json
 { "name": "Fish Curry", "price": 450, "category": "MainCourse" }
 
 ###
+# @name addPaneer
+# 201 - US-15: a dish marked vegetarian (omitting isVegetarian means false)
+POST {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes
+Content-Type: application/json
+
+{ "name": "Paneer Tikka", "price": 240, "category": "Starter", "isVegetarian": true }
+
+###
 # 400 - price must be greater than 0
 POST {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes
 Content-Type: application/json
@@ -234,6 +242,21 @@ GET {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes
 ###
 # 200 - only available main courses up to 400, most expensive first
 GET {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes?category=MainCourse&maxPrice=400&availableOnly=true&sortBy=price&sortDirection=desc
+
+###
+# 200 - US-15: vegetarian dishes only; every dish shows isVegetarian
+GET {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes?vegetarianOnly=true
+
+###
+# 200 - US-15: editing without isVegetarian keeps the current value (still vegetarian)
+PUT {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes/{{addPaneer.response.body.$.id}}
+Content-Type: application/json
+
+{ "name": "Paneer Tikka (6 pcs)", "price": 260, "category": "Starter" }
+
+###
+# 400 - US-15: vegetarianOnly must be true or false
+GET {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes?vegetarianOnly=maybe
 
 ###
 # 400 - sorting is allowed only by price or name

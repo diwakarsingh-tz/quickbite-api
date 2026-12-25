@@ -11,7 +11,7 @@ public sealed class AddDishHandler(IRestaurantRepository restaurants, IDishRepos
     {
         await restaurants.EnsureExistsAsync(restaurantId, cancellationToken);
 
-        var dish = Dish.Create(restaurantId, request.Name!, request.Description, request.Price!.Value, request.Category!.Value);
+        var dish = Dish.Create(restaurantId, request.Name!, request.Description, request.Price!.Value, request.Category!.Value, request.IsVegetarian ?? false);
 
         dishes.Add(dish);
         await unitOfWork.SaveChangesAsync(cancellationToken);

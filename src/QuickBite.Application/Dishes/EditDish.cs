@@ -10,7 +10,8 @@ public sealed class EditDishHandler(IRestaurantRepository restaurants, IDishRepo
     {
         var dish = await dishes.GetRequiredAsync(restaurants, restaurantId, dishId, cancellationToken);
 
-        dish.Edit(request.Name!, request.Description, request.Price!.Value, request.Category!.Value);
+        // An omitted isVegetarian keeps the current value, so Sprint 1 clients never clear it by accident.
+        dish.Edit(request.Name!, request.Description, request.Price!.Value, request.Category!.Value, request.IsVegetarian ?? dish.IsVegetarian);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return DishResponse.From(dish);

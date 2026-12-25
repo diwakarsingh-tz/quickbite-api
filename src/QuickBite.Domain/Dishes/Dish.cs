@@ -38,15 +38,19 @@ public sealed class Dish : Entity
 
     public bool IsAvailable { get; private set; }
 
-    public static Dish Create(Guid restaurantId, string name, string? description, decimal price, DishCategory category)
+    /// <summary>US-15. Dishes created before Sprint 2 were upgraded to false.</summary>
+    public bool IsVegetarian { get; private set; }
+
+    public static Dish Create(
+        Guid restaurantId, string name, string? description, decimal price, DishCategory category, bool isVegetarian)
     {
         var dish = new Dish(Guid.CreateVersion7(), Guard.NotEmpty(restaurantId, nameof(restaurantId)));
-        dish.Edit(name, description, price, category);
+        dish.Edit(name, description, price, category, isVegetarian);
         return dish;
     }
 
     /// <summary>US-06. Orders keep their own copy of name and price, so editing never changes them.</summary>
-    public void Edit(string name, string? description, decimal price, DishCategory category)
+    public void Edit(string name, string? description, decimal price, DishCategory category, bool isVegetarian)
     {
         Name = Guard.RequiredText(name, nameof(name), NameMaxLength);
         Description = Guard.OptionalText(description, nameof(description), DescriptionMaxLength);
@@ -56,6 +60,7 @@ public sealed class Dish : Entity
         Category = Enum.IsDefined(category)
             ? category
             : throw new ArgumentOutOfRangeException(nameof(category), category, "Unknown dish category.");
+        IsVegetarian = isVegetarian;
     }
 
     public void MarkAvailable() => IsAvailable = true;
