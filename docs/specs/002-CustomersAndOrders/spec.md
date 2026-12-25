@@ -11,7 +11,7 @@ the restaurant and dish rules in [001-RestaurantsAndMenus](../001-RestaurantsAnd
 
 | Version | Date | Status | Summary | Plan |
 |---------|------|--------|---------|------|
-| v1 | 2026-12-25 | planned | Initial spec: customer sign-up, place / view / list orders, move an order forward, cancel an order (US-09 to US-14) | [2026-12-25T2000--01-customers-and-orders](../../plans/002-CustomersAndOrders/2026-12-25T2000--01-customers-and-orders.md) |
+| v1 | 2026-12-25 | shipped | Initial spec: customer sign-up, place / view / list orders, move an order forward, cancel an order (US-09 to US-14) | [2026-12-25T2000--01-customers-and-orders](../../plans/002-CustomersAndOrders/2026-12-25T2000--01-customers-and-orders.md) |
 
 ## Business Scope
 
@@ -85,7 +85,7 @@ response, and **a rejected order is never saved**.
 | FR-10 | **Restaurant closed → 422**, with a message that the restaurant is closed for orders. | US-10 AC5 |
 | FR-11 | **Problem dishes → 422.** Every requested dish that is not on this restaurant's menu (it belongs to another restaurant, or does not exist) or is unavailable is listed in the response as `{ dishId, reason }`, with `reason` `NotOnMenu` or `Unavailable`. All problem dishes are reported together, not just the first. | US-10 AC6 |
 | FR-12 | The closed check (FR-10) runs before the dish check (FR-11). A closed restaurant is reported as closed even if its dishes are also unavailable. | Figure 1 |
-| FR-13 | Customer, restaurant and all requested dishes are loaded with **three queries in total**, the dishes in one `WHERE id IN (…)` query. | Figure 2 step 3 |
+| FR-13 | Customer, restaurant and all requested dishes are loaded with **three queries in total**, the dishes in one query (`WHERE id = ANY(@ids)` on PostgreSQL). | Figure 2 step 3 |
 | FR-14 | Each order line stores `dishId`, **`dishName` and `unitPrice` copied from the dish at this moment**, `quantity`, and `lineTotal = unitPrice × quantity`. | US-10 AC7 |
 | FR-15 | Nothing later changes these values. Editing a dish (001 US-06) or taking it off sale (001 US-07) leaves existing lines untouched. | US-06 AC2, epic constraint |
 | FR-16 | `subtotal` = sum of line totals. `deliveryFee` = `DeliveryFee:Amount` when `subtotal` < `DeliveryFee:FreeDeliveryThreshold`, otherwise 0. `total` = `subtotal` + `deliveryFee`. | US-10 AC8, AC9 |

@@ -48,9 +48,12 @@ paging and the database. Those pieces are built first and reused unchanged after
       and `Database:SeedSampleData` (both `true` in `appsettings.Development.json`). This is what
       satisfies the brief's fresh-clone rule. A production deployment would run a migration bundle
       instead; the README says so.
-- [x] **Seed data uses fixed, well-known GUIDs**, so the `.http` file can call real records on a
-      fresh database without copying IDs by hand. The seeder only runs when the `restaurants` table
-      is empty, so restarting the API never duplicates data.
+- [x] **Seed data goes through the domain factories**, so it obeys every invariant. It runs only
+      while its table is empty, so restarting the API never duplicates data. The `.http` file does not
+      depend on seed IDs: it creates its own data and chains IDs from earlier responses
+      (`{{name.response.body.$.id}}`), so it can be re-run on any database. *(Revised during
+      implementation: fixed GUIDs would have needed an id parameter on the domain factories just for
+      seeding.)*
 - [x] **Migrations per slice.** This plan adds `AddRestaurantsAndDishes`, and plan 002 adds
       `AddCustomersAndOrders`. Each is committed once and never edited again (constitution IX).
 - [x] **Docker Compose** runs `postgres:17-alpine` with a health check and a named volume. The
@@ -141,7 +144,7 @@ spec DR-1/DR-2, `ON DELETE RESTRICT`, indexes.
   closed-restaurant 422 can be demonstrated.
 - Dishes: about four per restaurant, covering all four categories. One is **unavailable**, for the
   unavailable-dish 422.
-- All IDs are fixed constants in `SampleData.cs`.
+- Created through `Restaurant.Onboard` / `Dish.Create`, like any other data.
 
 ### T8: Tests
 - **Unit:** `Restaurant` (starts closed, open/close idempotent); `Dish` (starts available, guards);
@@ -152,19 +155,19 @@ spec DR-1/DR-2, `ON DELETE RESTRICT`, indexes.
   Tests create their own data; seeding is off in the test host.
 
 ### T9: `.http` requests for US-01 to US-08
-One request per success path and per failure case, each named with its story ID, using the seed
-IDs.
+One request per success path and per failure case, each labelled with its story ID and expected
+status. Requests chain IDs from earlier responses.
 
 ## Tasks (one commit each)
 
-- [ ] `chore: solution skeleton, central package management, docker compose`
-- [ ] `feat: error pipeline, validation filter and paging building blocks`
-- [ ] `feat: persistence base, unit of work and migrate-on-startup`
-- [ ] `feat(US-01..04): restaurant aggregate, onboard, browse, view, open/close`
-- [ ] `feat(US-05..08): dish aggregate, add, edit, availability, browse menu`
-- [ ] `feat: AddRestaurantsAndDishes migration and sample data`
-- [ ] `test(US-01..08): unit and integration tests for restaurants and menus`
-- [ ] `docs(US-01..08): .http requests for restaurants and menus`
+- [x] `chore: solution skeleton, central package management, docker compose`
+- [x] `feat: error pipeline, validation filter and paging building blocks`
+- [x] `feat: persistence base, unit of work and migrate-on-startup`
+- [x] `feat(US-01..04): restaurant aggregate, onboard, browse, view, open/close`
+- [x] `feat(US-05..08): dish aggregate, add, edit, availability, browse menu`
+- [x] `feat: AddRestaurantsAndDishes migration and sample data`
+- [x] `test(US-01..08): unit and integration tests for restaurants and menus`
+- [x] `docs(US-01..08): .http requests for restaurants and menus`
 
 ## Done when
 

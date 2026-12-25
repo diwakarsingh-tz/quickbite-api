@@ -1,0 +1,457 @@
+# QuickBite API - every user story, success and failure cases.
+#
+# Works in Visual Studio 2022 (17.12+), VS Code (REST Client extension) and JetBrains Rider.
+# Run the requests top to bottom: later requests reuse ids returned by earlier ones
+# ({{name.response.body.$.id}}), so the file creates its own data and can be re-run any time.
+# Start the API first: docker compose up -d  &&  dotnet run --project src/QuickBite.Api
+
+@baseUrl = http://localhost:5080
+
+###############################################################################
+# US-01 · Onboard a restaurant
+###############################################################################
+
+# @name createRestaurant
+# 201 Created + Location header; starts closed, joinedAt recorded
+POST {{baseUrl}}/api/restaurants
+Content-Type: application/json
+
+{ "name": "Demo Kitchen", "city": "Bengaluru" }
+
+###
+# @name otherRestaurant
+# 201 - a second restaurant, used later to show "dish belongs to another restaurant"
+POST {{baseUrl}}/api/restaurants
+Content-Type: application/json
+
+{ "name": "Other Kitchen", "city": "Mumbai" }
+
+###
+# 400 - name and city are required
+POST {{baseUrl}}/api/restaurants
+Content-Type: application/json
+
+{ "name": "  " }
+
+###
+# 400 - name is at most 100 characters (this one is 101)
+POST {{baseUrl}}/api/restaurants
+Content-Type: application/json
+
+{ "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "city": "Pune" }
+
+###############################################################################
+# US-02 · Browse restaurants
+###############################################################################
+
+# 200 - all restaurants, first page (default sort: name asc, pageSize 20)
+GET {{baseUrl}}/api/restaurants
+
+###
+# 200 - only open restaurants in Bengaluru (city match is case-insensitive), newest first, 2 per page
+GET {{baseUrl}}/api/restaurants?city=bengaluru&isOpen=true&sortBy=joinedAt&sortDirection=desc&pageSize=2
+
+###
+# 400 - sorting is allowed only by name or joinedAt
+GET {{baseUrl}}/api/restaurants?sortBy=city
+
+###
+# 400 - pageSize is 1-100
+GET {{baseUrl}}/api/restaurants?pageSize=500
+
+###############################################################################
+# US-03 · View a restaurant
+###############################################################################
+
+# 200 - name, city, isOpen, joinedAt and availableDishCount
+GET {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}
+
+###
+# 404 - unknown restaurant
+GET {{baseUrl}}/api/restaurants/00000000-0000-0000-0000-000000000001
+
+###
+# 400 - malformed id
+GET {{baseUrl}}/api/restaurants/not-a-guid
+
+###############################################################################
+# US-05 · Add a dish to the menu   (before US-04 so the menu exists when we open)
+###############################################################################
+
+# @name addBiryani
+# 201 Created + Location; new dishes are available
+POST {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes
+Content-Type: application/json
+
+{ "name": "Chicken Biryani", "description": "Hyderabadi dum biryani", "price": 320.00, "category": "MainCourse" }
+
+###
+# @name addChai
+# 201
+POST {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes
+Content-Type: application/json
+
+{ "name": "Masala Chai", "price": 40, "category": "Beverage" }
+
+###
+# @name addKulfi
+# 201 - taken off sale later (US-07)
+POST {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes
+Content-Type: application/json
+
+{ "name": "Kulfi", "price": 90, "category": "Dessert" }
+
+###
+# @name addPremium
+# 201 - price exactly 500: free delivery from 500 upwards (US-10)
+POST {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes
+Content-Type: application/json
+
+{ "name": "Royal Thali", "price": 500.00, "category": "MainCourse" }
+
+###
+# @name otherDish
+# 201 - a dish on the OTHER restaurant's menu
+POST {{baseUrl}}/api/restaurants/{{otherRestaurant.response.body.$.id}}/dishes
+Content-Type: application/json
+
+{ "name": "Fish Curry", "price": 450, "category": "MainCourse" }
+
+###
+# 400 - price must be greater than 0
+POST {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes
+Content-Type: application/json
+
+{ "name": "Free Lunch", "price": 0, "category": "MainCourse" }
+
+###
+# 400 - price at most 10,000
+POST {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes
+Content-Type: application/json
+
+{ "name": "Gold Leaf Platter", "price": 10000.01, "category": "MainCourse" }
+
+###
+# 400 - amounts are accurate to 2 decimal places: 99.999 is rejected, never rounded
+POST {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes
+Content-Type: application/json
+
+{ "name": "Odd Price", "price": 99.999, "category": "Starter" }
+
+###
+# 400 - category must be Starter, MainCourse, Dessert or Beverage
+POST {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes
+Content-Type: application/json
+
+{ "name": "Mystery", "price": 50, "category": "Snack" }
+
+###
+# 404 - restaurant does not exist
+POST {{baseUrl}}/api/restaurants/00000000-0000-0000-0000-000000000001/dishes
+Content-Type: application/json
+
+{ "name": "Dal", "price": 120, "category": "MainCourse" }
+
+###############################################################################
+# US-04 · Open or close a restaurant
+###############################################################################
+
+# 204 - open the demo restaurant
+PATCH {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/status
+Content-Type: application/json
+
+{ "isOpen": true }
+
+###
+# 204 - open the other restaurant too
+PATCH {{baseUrl}}/api/restaurants/{{otherRestaurant.response.body.$.id}}/status
+Content-Type: application/json
+
+{ "isOpen": true }
+
+###
+# 400 - isOpen is required
+PATCH {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/status
+Content-Type: application/json
+
+{ }
+
+###
+# 404 - unknown restaurant
+PATCH {{baseUrl}}/api/restaurants/00000000-0000-0000-0000-000000000001/status
+Content-Type: application/json
+
+{ "isOpen": true }
+
+###############################################################################
+# US-06 · Edit a dish
+###############################################################################
+
+# 200 - same rules as US-05 apply
+PUT {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes/{{addChai.response.body.$.id}}
+Content-Type: application/json
+
+{ "name": "Masala Chai (large)", "description": "Served in a kulhad", "price": 45.50, "category": "Beverage" }
+
+###
+# 400 - invalid new values
+PUT {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes/{{addChai.response.body.$.id}}
+Content-Type: application/json
+
+{ "name": "", "price": -1, "category": "Beverage" }
+
+###
+# 404 - the dish belongs to another restaurant
+PUT {{baseUrl}}/api/restaurants/{{otherRestaurant.response.body.$.id}}/dishes/{{addChai.response.body.$.id}}
+Content-Type: application/json
+
+{ "name": "Chai", "price": 40, "category": "Beverage" }
+
+###############################################################################
+# US-07 · Take a dish off sale
+###############################################################################
+
+# 204 - Kulfi is now unavailable (it is never deleted)
+PATCH {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes/{{addKulfi.response.body.$.id}}/availability
+Content-Type: application/json
+
+{ "isAvailable": false }
+
+###
+# 400 - isAvailable is required
+PATCH {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes/{{addKulfi.response.body.$.id}}/availability
+Content-Type: application/json
+
+{ }
+
+###############################################################################
+# US-08 · Browse a restaurant's menu
+###############################################################################
+
+# 200 - whole menu, including off-sale dishes, sorted by name
+GET {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes
+
+###
+# 200 - only available main courses up to 400, most expensive first
+GET {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes?category=MainCourse&maxPrice=400&availableOnly=true&sortBy=price&sortDirection=desc
+
+###
+# 400 - sorting is allowed only by price or name
+GET {{baseUrl}}/api/restaurants/{{createRestaurant.response.body.$.id}}/dishes?sortBy=category
+
+###
+# 404 - unknown restaurant
+GET {{baseUrl}}/api/restaurants/00000000-0000-0000-0000-000000000001/dishes
+
+###############################################################################
+# US-09 · Sign up as a customer
+###############################################################################
+
+# @name createCustomer
+# 201 Created + Location; email stored lower-case, joinedAt recorded
+POST {{baseUrl}}/api/customers
+Content-Type: application/json
+
+{ "fullName": "Demo Customer", "email": "demo.{{$timestamp}}@Example.com", "phoneNumber": "9876543210" }
+
+###
+# 409 - email already registered (a seeded customer), in a different letter case
+POST {{baseUrl}}/api/customers
+Content-Type: application/json
+
+{ "fullName": "Asha Again", "email": "ASHA.RAO@Example.COM", "phoneNumber": "9123456789" }
+
+###
+# 400 - invalid email and a 9-digit phone number
+POST {{baseUrl}}/api/customers
+Content-Type: application/json
+
+{ "fullName": "Bad Input", "email": "not-an-email", "phoneNumber": "987654321" }
+
+###############################################################################
+# US-10 · Place an order
+###############################################################################
+
+# @name placeOrder
+# 201 - 320 x 1 = 320.00 subtotal, below 500 so delivery 40.00, total 360.00
+POST {{baseUrl}}/api/orders
+Content-Type: application/json
+
+{
+  "customerId": "{{createCustomer.response.body.$.id}}",
+  "restaurantId": "{{createRestaurant.response.body.$.id}}",
+  "items": [ { "dishId": "{{addBiryani.response.body.$.id}}", "quantity": 1 } ]
+}
+
+###
+# @name placeOrderFreeDelivery
+# 201 - 500.00 subtotal: free delivery from 500 upwards, total 500.00
+POST {{baseUrl}}/api/orders
+Content-Type: application/json
+
+{
+  "customerId": "{{createCustomer.response.body.$.id}}",
+  "restaurantId": "{{createRestaurant.response.body.$.id}}",
+  "items": [ { "dishId": "{{addPremium.response.body.$.id}}", "quantity": 1 } ]
+}
+
+###
+# 422 - a dish is unavailable and another belongs to a different restaurant; both are named
+POST {{baseUrl}}/api/orders
+Content-Type: application/json
+
+{
+  "customerId": "{{createCustomer.response.body.$.id}}",
+  "restaurantId": "{{createRestaurant.response.body.$.id}}",
+  "items": [
+    { "dishId": "{{addKulfi.response.body.$.id}}", "quantity": 1 },
+    { "dishId": "{{otherDish.response.body.$.id}}", "quantity": 1 }
+  ]
+}
+
+###
+# 400 - the same dish twice (increase the quantity instead) and a quantity above 10
+POST {{baseUrl}}/api/orders
+Content-Type: application/json
+
+{
+  "customerId": "{{createCustomer.response.body.$.id}}",
+  "restaurantId": "{{createRestaurant.response.body.$.id}}",
+  "items": [
+    { "dishId": "{{addBiryani.response.body.$.id}}", "quantity": 1 },
+    { "dishId": "{{addBiryani.response.body.$.id}}", "quantity": 11 }
+  ]
+}
+
+###
+# 400 - an order needs at least one dish
+POST {{baseUrl}}/api/orders
+Content-Type: application/json
+
+{
+  "customerId": "{{createCustomer.response.body.$.id}}",
+  "restaurantId": "{{createRestaurant.response.body.$.id}}",
+  "items": []
+}
+
+###
+# 404 - customer does not exist
+POST {{baseUrl}}/api/orders
+Content-Type: application/json
+
+{
+  "customerId": "00000000-0000-0000-0000-000000000001",
+  "restaurantId": "{{createRestaurant.response.body.$.id}}",
+  "items": [ { "dishId": "{{addBiryani.response.body.$.id}}", "quantity": 1 } ]
+}
+
+###
+# 204 - close the other restaurant ...
+PATCH {{baseUrl}}/api/restaurants/{{otherRestaurant.response.body.$.id}}/status
+Content-Type: application/json
+
+{ "isOpen": false }
+
+###
+# ... 422 - so ordering from it is refused: the restaurant is closed
+POST {{baseUrl}}/api/orders
+Content-Type: application/json
+
+{
+  "customerId": "{{createCustomer.response.body.$.id}}",
+  "restaurantId": "{{otherRestaurant.response.body.$.id}}",
+  "items": [ { "dishId": "{{otherDish.response.body.$.id}}", "quantity": 1 } ]
+}
+
+###############################################################################
+# US-11 · View an order
+###############################################################################
+
+# 200 - status, restaurant, customer, lines (name and price as ordered), subtotal, fee, total
+GET {{baseUrl}}/api/orders/{{placeOrder.response.body.$.id}}
+
+###
+# 404 - unknown order
+GET {{baseUrl}}/api/orders/00000000-0000-0000-0000-000000000001
+
+###############################################################################
+# US-12 · See my order history
+###############################################################################
+
+# 200 - newest first, one page at a time; summary only (no line list)
+GET {{baseUrl}}/api/customers/{{createCustomer.response.body.$.id}}/orders?pageSize=10
+
+###
+# 200 - filtered by status
+GET {{baseUrl}}/api/customers/{{createCustomer.response.body.$.id}}/orders?status=Placed
+
+###
+# 404 - unknown customer
+GET {{baseUrl}}/api/customers/00000000-0000-0000-0000-000000000001/orders
+
+###############################################################################
+# US-13 · Move an order forward
+###############################################################################
+
+# 409 - skipping a step (Placed -> Delivered)
+PATCH {{baseUrl}}/api/orders/{{placeOrder.response.body.$.id}}/status
+Content-Type: application/json
+
+{ "status": "Delivered" }
+
+###
+# 200 - Placed -> Preparing
+PATCH {{baseUrl}}/api/orders/{{placeOrder.response.body.$.id}}/status
+Content-Type: application/json
+
+{ "status": "Preparing" }
+
+###
+# 409 - going backwards (Preparing -> Placed)
+PATCH {{baseUrl}}/api/orders/{{placeOrder.response.body.$.id}}/status
+Content-Type: application/json
+
+{ "status": "Placed" }
+
+###
+# 400 - not a status
+PATCH {{baseUrl}}/api/orders/{{placeOrder.response.body.$.id}}/status
+Content-Type: application/json
+
+{ "status": "Lost" }
+
+###############################################################################
+# US-14 · Cancel an order
+###############################################################################
+
+# 409 - too late: the restaurant has started preparing it (Figure 4 of the brief)
+POST {{baseUrl}}/api/orders/{{placeOrder.response.body.$.id}}/cancel
+
+###
+# 200 - Preparing -> OutForDelivery
+PATCH {{baseUrl}}/api/orders/{{placeOrder.response.body.$.id}}/status
+Content-Type: application/json
+
+{ "status": "OutForDelivery" }
+
+###
+# 200 - OutForDelivery -> Delivered
+PATCH {{baseUrl}}/api/orders/{{placeOrder.response.body.$.id}}/status
+Content-Type: application/json
+
+{ "status": "Delivered" }
+
+###
+# 409 - a delivered order can no longer change status
+PATCH {{baseUrl}}/api/orders/{{placeOrder.response.body.$.id}}/status
+Content-Type: application/json
+
+{ "status": "Preparing" }
+
+###
+# 200 - the second order is still Placed, so it can be cancelled
+POST {{baseUrl}}/api/orders/{{placeOrderFreeDelivery.response.body.$.id}}/cancel
+
+###
+# 404 - unknown order
+POST {{baseUrl}}/api/orders/00000000-0000-0000-0000-000000000001/cancel

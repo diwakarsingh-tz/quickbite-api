@@ -119,15 +119,15 @@ to DR-3. Seed three customers with fixed IDs.
 
 ## Tasks (one commit each)
 
-- [ ] `feat(US-09): customer aggregate, email value object, sign-up`
-- [ ] `feat(US-10): order aggregate, delivery fee policy, status machine (domain + unit tests)`
-- [ ] `feat(US-10): place order endpoint with snapshot pricing`
-- [ ] `feat(US-11,US-12): order details and order history read services`
-- [ ] `feat(US-13,US-14): move order forward and cancel order`
-- [ ] `feat: AddCustomersAndOrders migration and sample customers`
-- [ ] `test(US-09..14): integration tests for customers and orders`
-- [ ] `docs: .http requests for US-09..14 and README`
-- [ ] tag `sprint-1`
+- [x] `feat(US-09): customer aggregate, email value object, sign-up`
+- [x] `feat(US-10): order aggregate, delivery fee policy, status machine (domain + unit tests)`
+- [x] `feat(US-10): place order endpoint with snapshot pricing`
+- [x] `feat(US-11,US-12): order details and order history read services`
+- [x] `feat(US-13,US-14): move order forward and cancel order`
+- [x] `feat: AddCustomersAndOrders migration and sample customers`
+- [x] `test(US-09..14): integration tests for customers and orders`
+- [x] `docs: .http requests for US-09..14 and README`
+- [x] tag `sprint-1`
 
 ## Done when
 

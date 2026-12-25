@@ -12,7 +12,7 @@ restaurant's open/closed state and on each dish's availability, name and price d
 
 | Version | Date | Status | Summary | Plan |
 |---------|------|--------|---------|------|
-| v1 | 2026-12-25 | planned | Initial spec: onboard, browse, view, open/close restaurants; add, edit, take off sale and browse dishes (US-01 to US-08) | [2026-12-25T2000--01-foundation-and-catalog](../../plans/001-RestaurantsAndMenus/2026-12-25T2000--01-foundation-and-catalog.md) |
+| v1 | 2026-12-25 | shipped | Initial spec: onboard, browse, view, open/close restaurants; add, edit, take off sale and browse dishes (US-01 to US-08) | [2026-12-25T2000--01-foundation-and-catalog](../../plans/001-RestaurantsAndMenus/2026-12-25T2000--01-foundation-and-catalog.md) |
 
 ## Business Scope
 
