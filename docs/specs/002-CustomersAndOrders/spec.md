@@ -59,14 +59,12 @@ Figure 3 of the brief.
 
 | ID | Requirement | Brief |
 |----|-------------|-------|
-| FR-1 | `POST /api/customers` with `fullName`, `email`, `phoneNumber`. All three are required and trimmed. `fullName` ≤ 100. Violations → **400**. | US-09 AC1 |
-| FR-2 | `email` must be a valid address: one `@`, a non-empty local part, a domain containing at least one dot, no whitespace, ≤ 254 characters. Invalid → **400**. | US-09 AC1 |
+| FR-1 | `POST /api/customers` with `fullName`, `email`, `phoneNumber`. All three are required and trimmed; a value that is empty after trimming is missing. Violations → **400**. `fullName` has no length limit because the brief sets none (constitution XIII). | US-09 AC1 |
+| FR-2 | `email` must be a valid address. Validity is decided by .NET's standard RFC 5322 address parser (`System.Net.Mail.MailAddress`), not a hand-written regex. The input must parse as a bare address equal to itself, which rejects display names (`Asha <asha@x.com>`), embedded spaces and missing parts. It must also be at most 254 characters, the longest address that can be delivered (RFC 5321), so a longer one is not a valid address. Invalid → **400**. | US-09 AC1 |
 | FR-3 | `phoneNumber` is exactly 10 digits, `0`–`9` only, with no spaces, `+` or country code. Invalid → **400**. | US-09 AC1 |
 | FR-4 | The email is stored **lower-cased**, and a unique index on that column enforces "one email, one customer". Registering an email that already exists in any letter case → **409**. Two simultaneous sign-ups with the same email also get 409, because the unique-index violation is translated to a conflict rather than surfacing as 500. | US-09 AC2 |
 | FR-5 | `joinedAt` is set by the server (UTC). | US-09 AC3 |
 | FR-6 | **201 Created** with the customer (`id`, `fullName`, `email`, `phoneNumber`, `joinedAt`) and a `Location` header for `GET /api/customers/{id}`, which returns the same body (**404** if unknown). | US-01 AC3 pattern |
-
-> The brief does not limit `fullName`. We cap it at 100, in line with the other names in the domain.
 
 ### US-10 · Place an order
 
@@ -139,7 +137,7 @@ reject a skipped step.
 | FR-28 | Allowed transitions: `Placed → Preparing`, `Preparing → OutForDelivery`, `OutForDelivery → Delivered`. | US-13 AC1, Figure 3 |
 | FR-29 | Any other target from a non-final status (skipping a step, staying the same, or going backwards) → **409**. The message states the current status and the only allowed next status. | US-13 AC2 |
 | FR-30 | Any change to a `Delivered` or `Cancelled` order → **409**: "the order is *X* and can no longer change". | US-13 AC3 |
-| FR-31 | `status: "Cancelled"` on this endpoint → **400**. Cancelling is the customer's action (US-14) and has its own endpoint. A missing or unknown status value → **400**. | Figure 3 (only the customer cancels) |
+| FR-31 | The request is only checked for shape: `status` must be present and one of the five status names, otherwise **400**. **Whether the change is allowed is always decided by the order's current status, so every refusal is a 409**, matching the brief's error table ("a status change that skips a step, goes backwards or starts from a final status"). This includes `"Cancelled"`. Cancelling is the customer's action (US-14, Figure 3), not a step on the manager's path, so for a `Placed` order the 409 says the next status is `Preparing` and that customers cancel through the cancel endpoint. For a final order it is the FR-30 message. | US-13 AC2–AC3, Figure 3 |
 | FR-32 | A successful change sets `statusChangedAt` to now (UTC) and returns **200** with `{ id, status, statusChangedAt }`. | US-13 AC4 |
 | FR-33 | Unknown order → **404**. | NFR error table |
 | FR-34 | An *order status changed* log event records `OrderId`, `FromStatus`, `ToStatus`. | NFR logging |
@@ -165,7 +163,7 @@ Every error is an RFC 9457 `ProblemDetails` with `status`, `title` and `detail`.
 
 | ID | Requirement |
 |----|-------------|
-| DR-1 | `customers`: `id` uuid PK, `full_name` varchar(100), `email` varchar(254) **unique**, stored lower-case, `phone_number` varchar(10), `joined_at` timestamptz. |
+| DR-1 | `customers`: `id` uuid PK, `full_name` text, `email` varchar(254) **unique**, stored lower-case, `phone_number` varchar(10), `joined_at` timestamptz. |
 | DR-2 | `orders`: `id` uuid PK, `customer_id` FK → customers **ON DELETE RESTRICT**, `restaurant_id` FK → restaurants **ON DELETE RESTRICT**, `status` varchar(20) (enum name), `placed_at` and `status_changed_at` timestamptz, `subtotal` numeric(12,2), `delivery_fee` numeric(10,2), `total` numeric(12,2), and the `xmin` concurrency token. Index on (`customer_id`, `placed_at` desc). |
 | DR-3 | `order_lines`: `id` uuid PK, `order_id` FK → orders, `dish_id` FK → dishes **ON DELETE RESTRICT**, `dish_name` varchar(100), `unit_price` numeric(7,2), `quantity` int, `line_total` numeric(10,2). **Unique (`order_id`, `dish_id`)** backs FR-7 in the database. |
 | DR-4 | Order amounts are stored as calculated at placement and never recalculated on read. |

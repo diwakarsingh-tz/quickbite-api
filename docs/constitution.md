@@ -124,6 +124,19 @@ never string interpolation. These events are mandatory: *order placed*, *order s
   (Testcontainers). They cover each story's success path and every 400/404/409/422 case.
 - The whole suite passes locally before a commit is pushed.
 
+### XIII. The brief is the contract
+
+- Every business rule comes from the assignment brief, and specs cite the story and AC it comes from.
+- **We never add a business rule the brief does not state.** Where the brief sets no limit (for
+  example the length of a city or a customer's full name), we set none, because an invented limit
+  would reject input the brief accepts.
+- Where the brief is silent on a detail it still needs, the spec records the choice and the reason
+  next to the requirement. The choice is the most permissive one that keeps data correct. Examples:
+  - what "valid email" means is decided by the framework's standard RFC parser;
+  - a maximum page size is a technical safeguard, not a business rule.
+- Where the brief states a principle that implies a rule, the spec quotes the principle. For example,
+  "accurate to 2 decimal places" implies that a 3-decimal price is invalid.
+
 ## Technology Stack
 
 .NET 10 (LTS) · ASP.NET Core controllers · EF Core 10 + Npgsql · PostgreSQL 17 (Docker) ·

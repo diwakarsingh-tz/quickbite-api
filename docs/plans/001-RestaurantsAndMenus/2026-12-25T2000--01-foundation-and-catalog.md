@@ -113,7 +113,7 @@ migrate-and-seed on startup.
 
 ### T4: Restaurant aggregate and US-01 to US-04
 - `Restaurant.Create(name, city, now)` sets Closed and `JoinedAt`. `Open()` and `Close()` are
-  idempotent. Constants `NameMaxLength = 100` and `CityMaxLength = 100`.
+  idempotent. Constant `NameMaxLength = 100`; `City` is required but has no length limit (spec FR-1).
 - Endpoints `POST /api/restaurants`, `GET /api/restaurants`, `GET /api/restaurants/{id}` and
   `PATCH /api/restaurants/{id}/status`.
 - The list query: filter (`lower(city) = lower(@city)`, `is_open`), then sort, then tie-break by `id`,
@@ -124,6 +124,8 @@ migrate-and-seed on startup.
 - `Dish.Create(restaurantId, name, description, price, category)` starts available. `Edit(...)`,
   `MarkAvailable()` and `MarkUnavailable()`. Constants: `NameMaxLength = 100`,
   `DescriptionMaxLength = 500`, `MinPriceExclusive = 0`, `MaxPrice = 10_000`, `PriceDecimals = 2`.
+  The decimals rule uses FluentValidation's built-in `PrecisionScale` validator, with trailing zeros
+  ignored so `100.50` and `100.500` are both accepted (spec FR-12).
 - Domain guards repeat the validator rules. A guard firing means a validator is missing, so it
   surfaces as 500 (constitution IV).
 - Every dish route checks that the restaurant exists (404) and that the dish belongs to it (404).

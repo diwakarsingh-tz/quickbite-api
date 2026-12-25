@@ -31,8 +31,9 @@ which supplies the error pipeline, paging, persistence base, `Restaurant` and `D
 - [x] **The status machine lives in `Order`.** `AdvanceTo(target, now)` allows only the next status
       in `Placed → Preparing → OutForDelivery → Delivered`. A final status throws
       `ConflictException("…can no longer change")`; any other wrong target throws
-      `ConflictException("cannot move from X to Y; next allowed is Z")`. `Cancel(now)` is allowed
-      only from `Placed`. The allowed transitions sit in one table inside `Order`, so Figure 3 can
+      `ConflictException("cannot move from X to Y; next allowed is Z")`. A `Cancelled` target is
+      not on the manager's path, so it falls into the same 409. `Cancel(now)` is allowed only from
+      `Placed`. The allowed transitions sit in one table inside `Order`, so Figure 3 can
       be read straight off the code.
 - [x] **The manager names the target status** (spec US-13 intro). A "next step" endpoint without a
       body would make skipping a step impossible to even request, so AC2 could never be
@@ -54,9 +55,10 @@ which supplies the error pipeline, paging, persistence base, `Restaurant` and `D
 ## Technical approach
 
 ### T1: Customer aggregate and US-09
-`Email` value object; `Customer.Register(fullName, email, phoneNumber, now)`; constants
-`FullNameMaxLength = 100`, `EmailMaxLength = 254`, `PhoneNumberLength = 10`. The validator applies
-spec FR-1 to FR-3. Endpoints: `POST /api/customers` and `GET /api/customers/{id}`.
+`Email` value object, validated with `MailAddress.TryCreate` plus the "parsed address equals the
+input" check; `Customer.Register(fullName, email, phoneNumber, now)`; constants
+`EmailMaxLength = 254` and `PhoneNumberLength = 10`. `FullName` is required with no length limit.
+The validator applies spec FR-1 to FR-3. Endpoints: `POST /api/customers` and `GET /api/customers/{id}`.
 
 ### T2: Order aggregate and pricing (unit-tested before any endpoint exists)
 `OrderStatus`, `OrderLine`, `Order.Place`, `AdvanceTo`, `Cancel`, `DeliveryFeePolicy`. The unit
@@ -84,7 +86,8 @@ first checks that the customer exists (404, spec FR-27), then orders by
 
 ### T5: US-13 Move forward and US-14 Cancel
 Handlers load the order, call the domain method, save (the concurrency token applies) and log
-`OrderStatusChanged`. The validator rejects `Cancelled` on the status endpoint (spec FR-31).
+`OrderStatusChanged`. The status validator only checks that `status` is one of the five names (400).
+Every refusal comes from the domain as 409 (spec FR-29 to FR-31).
 
 ### T6: Migration and sample customers
 Generate and review `AddCustomersAndOrders`: FKs `RESTRICT`, unique email, unique
